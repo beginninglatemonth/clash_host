@@ -1,4 +1,5 @@
 import os
+import datetime
 from flask import (
     Flask,
     request,
@@ -21,7 +22,7 @@ import secrets
 UPLOAD_FOLDER = "./data"
 ALLOWED_EXT = {".yml", ".yaml", ".txt", ".conf"}
 MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB, 可调整
-APP_HOST = "0.0.0.0"
+APP_HOST = "127.0.0.1"
 APP_PORT = 5000
 # ----------------------------
 
@@ -54,6 +55,9 @@ def list_files():
                 {
                     "name": fname,
                     "size": size,
+                    "last_modified": datetime.datetime.fromtimestamp(
+                        os.path.getmtime(path)
+                    ).strftime("%Y-%m-%d %H:%M:%S"),
                     "raw_url": url_for("raw_file", filename=fname, _external=True),
                     "download_url": url_for(
                         "download_file", filename=fname, _external=True
@@ -202,8 +206,6 @@ def qr_image(filename):
 
 
 # ---------- Routes api ----------
-
-
 # API列表
 @app.route("/api/list")
 def api_list():
@@ -247,4 +249,4 @@ def api_delete_file(filename):
 # ---------- run ----------
 if __name__ == "__main__":
     # dev mode
-    app.run(host=APP_HOST, port=APP_PORT, debug=True)
+    app.run(host=APP_HOST, port=APP_PORT, debug=False, use_reloader=False)

@@ -31,6 +31,7 @@
         <thead>
           <tr>
             <th>文件名</th>
+            <th>更新时间</th>
             <th>编辑 (覆盖)</th>
             <th>链接</th>
             <th>QR</th>
@@ -41,6 +42,7 @@
           {% for f in files %}
           <tr>
             <td class="fname">{{ f.name }}</td>
+            <td class="last-modified">{{ f.last_modified }}</td>
             <td><a class="btn small" href="{{ f.edit_url }}">编辑</a></td>
             <td>
               <input readonly class="raw-input" value="{{ f.raw_url }}" onclick="this.select()" />
