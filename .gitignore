@@ -1,17 +1,9 @@
-# 忽略 日志 目录
 **/logs
-
-
-# 忽略 环境 目录
 .venv
-
-
-# python
 **/__pycache__
-
-
-# 资源
 data/**
 config/**
 
 a
+.roo
+AGENTS.md

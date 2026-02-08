@@ -22,7 +22,7 @@ import secrets
 UPLOAD_FOLDER = "./data"
 ALLOWED_EXT = {".yml", ".yaml", ".txt", ".conf"}
 MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB, 可调整
-APP_HOST = "127.0.0.1"
+APP_HOST = "0.0.0.0"
 APP_PORT = 5000
 # ----------------------------
 
