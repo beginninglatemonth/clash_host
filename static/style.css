@@ -1,8 +1,24 @@
+/* 主题变量 */
 :root {
-  --accent: #5b8def;
-  --bg: #f7f9fc;
-  --card: #ffffff;
+  /* 主色调 */
+  --white: #ffffff;
+  --primary: #5b8def;
+  --secondary: #4a6c9e;
+  --accent: #7ea1e7;
+  /* 背景与卡片 */
+  /* --bg: #f7f9fc; */
+  --bg: #d9f3f7;
+  --card-bg: #ffffff;
   --muted: #666;
+
+  /* 文本 */
+  --text-primary: #111;
+  --text-muted: #666;
+
+  /* 边框与阴影 */
+  --border-radius: 12px;
+  --shadow-light: rgba(20, 30, 50, 0.06);
+  --shadow-medium: rgba(20, 30, 50, 0.08);
 }
 
 * {
@@ -10,18 +26,31 @@
 }
 
 body {
-  font-family: Inter, "Helvetica Neue", Arial;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text-primary);
   background: var(--bg);
   margin: 0;
   padding: 0;
-  color: #111;
   font-family: sans-serif;
 }
 
+/* 容器 */
 .container {
   max-width: 900px;
-  margin: 28px auto;
-  padding: 16px;
+  margin: auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
 }
 
 header h1 {
@@ -34,29 +63,34 @@ header p.muted {
   margin: 0 0 16px;
 }
 
+/* 上传卡片 */
 .upload-card {
+  display: grid;
   background: var(--card);
-  padding: 16px;
   border-radius: 12px;
   box-shadow: 0 6px 18px rgba(20, 30, 50, 0.06);
-  margin-bottom: 16px;
+
+  grid-template-columns: 1fr;
+  gap: 1rem;
 }
 
+/* 按钮 */
 .btn {
   display: inline-block;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 0;
   background: var(--accent);
   color: #fff;
-  text-decoration: none;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-light);
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
   cursor: pointer;
-  box-shadow: 0 6px 12px rgba(91, 141, 239, 0.14);
+  text-align: center;
+  text-decoration: none;
 }
 
 .btn.small {
-  padding: 6px 8px;
-  font-size: 13px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.7rem;
   border-radius: 8px;
 }
 
@@ -65,61 +99,80 @@ header p.muted {
   color: #333;
   box-shadow: none;
   border: 1px solid #eee;
+  box-shadow: none;
 }
 
+/* 文件表格 */
 .file-table {
   width: 100%;
   border-collapse: collapse;
+  margin-top: 1rem;
   background: var(--card);
-  border-radius: 10px;
-  overflow: hidden;
   box-shadow: 0 6px 18px rgba(20, 30, 50, 0.05);
+}
+
+.file-table thead {
+  background: #f7f2f2;
 }
 
 .file-table th,
 .file-table td {
-  padding: 10px 12px;
+  padding: 0.2rem 0.1rem;
   border-bottom: 1px solid #f0f2f6;
+  /* text-align: left; */
 }
 
-.file-table thead {
+
+.file-table tbody {
   background: #fafafa;
 }
 
-.fname {
+.fname a {
   font-weight: 500;
+  color: var(--white);
+  text-decoration: none;
 }
 
+.fname a:hover {
+  text-decoration: underline;
+}
+
+/* 原始链接输入框 */
 .raw-input {
   width: 70%;
-  padding: 8px;
-  border-radius: 8px;
+  padding: 0.2rem;
+  border-radius: 4px;
   border: 1px solid #eee;
+  background: #fff;
+  color: var(--text-primary);
+  cursor: pointer;
 }
 
+.raw-input:hover {
+  border-color: #ccc;
+}
+
+/* 模态框 */
 .modal {
   position: fixed;
-  left: 0;
   top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
+  background: rgba(0, 0, 0, 0.5);
   align-items: center;
   justify-content: center;
 }
 
 .modal-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: #fff;
-  padding: 18px;
-  border-radius: 12px;
-  max-width: 90%;
   width: 360px;
-  box-shadow: 0 20px 40px rgba(10, 20, 40, 0.15);
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #fff;
 
+  box-shadow: 0px 0px 10px 20px rgba(10, 20, 40, 0.15);
+  position: relative;
+  text-align: center;
 }
 
 .modal-content img {
@@ -128,24 +181,86 @@ header p.muted {
 
 .close {
   position: absolute;
-  right: 16px;
-  top: 8px;
-  font-size: 22px;
+  top: 0.1rem;
+  right: 0.5rem;
+  font-size: 2rem;
   cursor: pointer;
 }
 
+/* 页脚 */
 footer {
-  margin-top: 20px;
-  color: var(--muted);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* 卡片 */
+.info-card {
+  background: var(--white);
+  border-radius: 30px;
+  box-shadow: 0px 0px 10px 10px rgba(10, 20, 40, 0.15);
+  display: grid;
+  padding: 16px;
+  text-align: center;
 }
 
 @media (max-width: 600px) {
-  .raw-input {
-    width: 100%;
+  .container {
+    padding: 1rem;
   }
 
   .btn {
     width: 100%;
-    margin-top: 8px;
   }
+}
+
+@media (max-width:600px) {
+
+  /* Responsive table */
+  .file-table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .file-table thead {
+    display: none;
+  }
+
+  .file-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: .75rem;
+    border-bottom: 3px solid var(--primary);
+    border-top: 1px solid #ddd;
+    padding-bottom: 0.5rem;
+  }
+
+  .file-table td {
+    flex: 1 0 50%;
+    padding: 0.4rem;
+    border-bottom: 1px solid #eee;
+    overflow-wrap: break-word;
+    /* 防止文字溢出 */
+    font-size: 0.9rem;
+    /* 调整字体大小 */
+    border-radius: 4px;
+    /* 轻微圆角 */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+    /* 阴影效果 */
+  }
+
+  /* Responsive table labels */
+  .file-table td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    display: block;
+    margin-bottom: 0.2rem;
+    width: 40%;
+  }
+
+  .raw-input {
+    width: 100%;
+  }
+
+
 }

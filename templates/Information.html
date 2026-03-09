@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>信息 - {{ filename }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>文件信息</h1>
+    </header>
+
+    <section class="info-card">
+      <div class="card-body">
+        <p><strong>文件名称：</strong>{{ filename }}</p>
+        <p><strong>Raw 链接：</strong><a href="{{ raw_url }}" target="_blank">{{ raw_url }}</a></p>
+        <p><strong>QR：</strong></p>
+        <img src="{{ qr_data }}" alt="qr" class="qr-img" />
+      </div>
+      <div class="card-footer">
+        <a href="{{ url_for('index') }}" class="btn">返回首页</a>
+      </div>
+    </section>
+
+  </div>
+</body>
+
+</html>

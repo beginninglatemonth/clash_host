@@ -24,6 +24,7 @@ ALLOWED_EXT = {".yml", ".yaml", ".txt", ".conf"}
 MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB, 可调整
 APP_HOST = "0.0.0.0"
 APP_PORT = 5000
+FORMAT = "%Y-%m-%d %H:%M:%S"
 # ----------------------------
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -57,12 +58,12 @@ def list_files():
                     "size": size,
                     "last_modified": datetime.datetime.fromtimestamp(
                         os.path.getmtime(path)
-                    ).strftime("%Y-%m-%d %H:%M:%S"),
+                    ).strftime(FORMAT),
                     "raw_url": url_for("raw_file", filename=fname, _external=True),
                     "download_url": url_for(
                         "download_file", filename=fname, _external=True
                     ),
-                    "edit_url": url_for("edit_file", filename=fname),
+                    "Info_url": url_for("info_file", filename=fname),
                     "qr_url": url_for("qr_image", filename=fname, _external=True),
                 }
             )
@@ -142,26 +143,18 @@ def delete_file(filename):
     return redirect(url_for("index"))
 
 
-@app.route("/edit/<filename>", methods=["GET", "POST"])
+@app.route("/edit/<filename>", methods=["POST"])
 def edit_file(filename):
     safe = secure_filename(filename)
-    file_path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
-    if request.method == "GET":
-        if not os.path.exists(file_path):
-            abort(404)
-        raw_url = url_for("raw_file", filename=safe, _external=True)
-        qr_data = generate_qr_dataurl(raw_url)
-        return render_template(
-            "edit.html", filename=safe, raw_url=raw_url, qr_data=qr_data
-        )
+
     # POST -> 覆盖上传
     if "file" not in request.files:
         flash("未选择文件", "danger")
-        return redirect(url_for("edit_file", filename=safe))
+        return redirect(url_for("index", filename=safe))
     f = request.files["file"]
     if f.filename == "":
         flash("未选择文件", "danger")
-        return redirect(url_for("edit_file", filename=safe))
+        return redirect(url_for("index", filename=safe))
     try:
         # 覆盖：强制保存为当前 filename
         save_upload(f, filename_override=safe)
@@ -170,6 +163,20 @@ def edit_file(filename):
         app.logger.exception("edit error")
         flash(f"覆盖失败: {e}", "danger")
     return redirect(url_for("index"))
+
+
+@app.route("/info/<filename>", methods=["GET"])
+def info_file(filename):
+    safe = secure_filename(filename)
+    file_path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
+    if request.method == "GET":
+        if not os.path.exists(file_path):
+            abort(404)
+        raw_url = url_for("raw_file", filename=safe, _external=True)
+        qr_data = generate_qr_dataurl(raw_url)
+        return render_template(
+            "Information.html", filename=safe, raw_url=raw_url, qr_data=qr_data
+        )
 
 
 @app.route("/raw/<path:filename>")

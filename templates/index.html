@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 
 <head>
@@ -18,10 +18,9 @@
     </header>
 
     <section class="upload-card">
-      <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
-        <input type="file" name="file" required />
-        <button class="btn primary" type="submit">上传</button>
-      </form>
+      <button class="btn primary" id="file-btn" onclick="UploadFile()">
+        上传
+      </button>
     </section>
 
     <section>
@@ -41,9 +40,15 @@
         <tbody>
           {% for f in files %}
           <tr>
-            <td class="fname">{{ f.name }}</td>
-            <td class="last-modified">{{ f.last_modified }}</td>
-            <td><a class="btn small" href="{{ f.edit_url }}">编辑</a></td>
+            <td class="fname">
+              <a class="btn small" href="{{ f.Info_url }}">{{ f.name }}</a>
+            </td>
+            <td class="last-modified" data-label="更新时间">{{ f.last_modified }}</td>
+            <td data-label="编辑 (覆盖)">
+              <button class="btn small" onclick="editFile( '{{ f.name }}')">
+                上传
+              </button>
+            </td>
             <td>
               <input readonly class="raw-input" value="{{ f.raw_url }}" onclick="this.select()" />
               <a class="btn small subtle" href="{{ f.raw_url }}" target="_blank">打开</a>
@@ -68,13 +73,13 @@
     </section>
 
     <footer>
-      <small>说明：覆盖同名文件会直接替换 raw 链接内容, 软件刷新配置即可获取新内容。</small>
+      <small>说明：覆盖同名文件会直接替换 raw 链接内容,
+        软件刷新配置即可获取新内容。</small>
     </footer>
   </div>
 
   <!-- QR Modal -->
   <div id="qrModal" class="modal" style="display: none">
-    <!-- <div id="qrModal" class="modal"> -->
     <div class="modal-content">
       <span class="close" onclick="hideQR()">&times;</span>
       <h3>扫码导入配置</h3>
@@ -84,6 +89,49 @@
   </div>
 
   <script>
+    async function sendFile(file, url) {
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const response = await fetch(url, {
+          method: "POST",
+          body: formData,
+          // 如果需要携带 CSRF token 等：
+          // headers: {'X-CSRFToken': csrfToken}
+        });
+
+        if (!response.ok) {
+          alert("文件发送失败: " + response.statusText)
+          // throw new Error(`上传失败：${response.statusText}`);
+        }
+        window.location.reload();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function UploadFile() {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        sendFile(file, "/upload");
+      });
+      input.click();
+    }
+
+    function editFile(filename) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        sendFile(file, "/edit/" + filename);
+      });
+      input.click();
+    }
+
     function showQR(filename) {
       fetch("/raw/" + encodeURIComponent(filename))
         .then((r) => {
@@ -112,7 +160,6 @@
       }
     });
 
-
     function deleteFile(filename) {
       if (!confirm("确定删除此文件吗？")) return;
       fetch("/delete/" + encodeURIComponent(filename), { method: "POST" })
@@ -122,7 +169,6 @@
         })
         .catch((e) => alert("删除失败: " + e));
     }
-
   </script>
 </body>
 
