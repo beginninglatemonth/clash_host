@@ -4,19 +4,17 @@ from flask import (
     Flask,
     request,
     render_template,
-    redirect,
     url_for,
     send_from_directory,
     abort,
     jsonify,
-    flash,
 )
 from werkzeug.utils import secure_filename
+from werkzeug.exceptions import RequestEntityTooLarge
 import qrcode
 import io
 import base64
 import secrets
-
 
 # ---------- Config ----------
 UPLOAD_FOLDER = "./data"
@@ -35,15 +33,59 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 app.secret_key = "replace-with-your-own-secret-if-needed"
 
 
+# app.config["MAX_CONTENT_LENGTH"] 错误
+@app.errorhandler(RequestEntityTooLarge)
+def handle_large_file(error):
+    response = jsonify(
+        {
+            "ok": False,
+            "msg": f"文件太大，最大允许 {app.config['MAX_CONTENT_LENGTH'] / (1024*1024):.0f} MB",
+        }
+    )
+
+    return response
+
+
 # ---------- Helpers ----------
-def allowed_filename(filename):
-    _, ext = os.path.splitext(filename.lower())
-    return ext in ALLOWED_EXT
+def json_redirect(ok, msg):
+    # resp = jsonify({"ok": ok, "msg": msg})
+    resp = {"ok": ok, "msg": msg}
+    return resp
+
+
+def file_validator(files):
+    if "file" not in files:
+        return json_redirect(False, "未选择文件")
+    file = files["file"]
+    filename = file.filename
+    if filename == "" or not "." in filename:
+        return json_redirect(False, "文件错误，重新上传")
+    _, _, ext = filename.rpartition(".")
+    # lower() 全部转为小写
+    if not (f".{ext.lower()}" in ALLOWED_EXT):
+        return json_redirect(
+            False, f"不支持的文件类型，仅允许: {', '.join(ALLOWED_EXT)}"
+        )
+    return None
 
 
 def random_id(length=6):  # 可调长度
     """生成 length 位随机短 ID"""
     return secrets.token_hex((length + 1) // 2)[:length]
+
+
+def save_upload(file_storage, filename_override=None):
+    _, ext = os.path.splitext(file_storage.filename.lower())
+    if filename_override:
+        # 覆盖编辑时保留原文件名
+        filename = filename_override
+    else:
+        # 新上传，则生成随机短ID文件名
+        rid = random_id(6)
+        filename = f"{rid}{ext}"
+    dest = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+    file_storage.save(dest)
+    return filename
 
 
 def list_files():
@@ -63,30 +105,11 @@ def list_files():
                     "download_url": url_for(
                         "download_file", filename=fname, _external=True
                     ),
-                    "Info_url": url_for("info_file", filename=fname),
+                    "info_url": url_for("info_file", filename=fname),
                     "qr_url": url_for("qr_image", filename=fname, _external=True),
                 }
             )
     return files
-
-
-def save_upload(file_storage, filename_override=None):
-    filename = secure_filename(file_storage.filename)
-    _, ext = os.path.splitext(filename.lower())
-    if filename_override:
-        # 覆盖编辑时保留原文件名
-        filename = filename_override
-    else:
-        # 新上传，则生成随机短ID文件名
-        rid = random_id(6)
-        filename = f"{rid}{ext}"
-    if not allowed_filename(filename):
-        raise ValueError("不支持的文件类型，仅允许: " + ", ".join(ALLOWED_EXT))
-    dest = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-    file_storage.save(dest)
-    # log
-    app.logger.info(f"Saved file: {dest}")
-    return filename
 
 
 def generate_qr_dataurl(raw_url):
@@ -108,75 +131,18 @@ def index():
     return render_template("index.html", files=files)
 
 
-@app.route("/upload", methods=["POST"])
-def upload():
-    # 单文件上传
-    if "file" not in request.files:
-        flash("未选择文件", "danger")
-        return redirect(url_for("index"))
-    f = request.files["file"]
-    if f.filename == "":
-        flash("未选择文件", "danger")
-        return redirect(url_for("index"))
-    try:
-        name = save_upload(f)
-        flash(f"上传成功: {name}", "success")
-    except Exception as e:
-        app.logger.exception("upload error")
-        flash(f"上传失败: {e}", "danger")
-    return redirect(url_for("index"))
-
-
-@app.route("/delete/<filename>", methods=["POST"])
-def delete_file(filename):
+@app.route("/info/<filename>", methods=["GET"])
+def info_file(filename):
+    # secure_filename 过滤并规范化文件名，避免脚本攻击
     safe = secure_filename(filename)
     file_path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
     if not os.path.exists(file_path):
-        flash(f"文件不存在: {safe}", "danger")
-        return redirect(url_for("index"))
-    try:
-        os.remove(file_path)
-        flash(f"删除成功: {safe}", "success")
-    except Exception as e:
-        app.logger.exception("delete error")
-        flash(f"删除失败: {e}", "danger")
-    return redirect(url_for("index"))
-
-
-@app.route("/edit/<filename>", methods=["POST"])
-def edit_file(filename):
-    safe = secure_filename(filename)
-
-    # POST -> 覆盖上传
-    if "file" not in request.files:
-        flash("未选择文件", "danger")
-        return redirect(url_for("index", filename=safe))
-    f = request.files["file"]
-    if f.filename == "":
-        flash("未选择文件", "danger")
-        return redirect(url_for("index", filename=safe))
-    try:
-        # 覆盖：强制保存为当前 filename
-        save_upload(f, filename_override=safe)
-        flash(f"覆盖成功: {safe}", "success")
-    except Exception as e:
-        app.logger.exception("edit error")
-        flash(f"覆盖失败: {e}", "danger")
-    return redirect(url_for("index"))
-
-
-@app.route("/info/<filename>", methods=["GET"])
-def info_file(filename):
-    safe = secure_filename(filename)
-    file_path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
-    if request.method == "GET":
-        if not os.path.exists(file_path):
-            abort(404)
-        raw_url = url_for("raw_file", filename=safe, _external=True)
-        qr_data = generate_qr_dataurl(raw_url)
-        return render_template(
-            "Information.html", filename=safe, raw_url=raw_url, qr_data=qr_data
-        )
+        abort(404)
+    raw_url = url_for("raw_file", filename=safe, _external=True)
+    qr_data = generate_qr_dataurl(raw_url)
+    return render_template(
+        "Information.html", filename=safe, raw_url=raw_url, qr_data=qr_data
+    )
 
 
 @app.route("/raw/<path:filename>")
@@ -185,7 +151,7 @@ def raw_file(filename):
     path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
     if not os.path.exists(path):
         abort(404)
-    # 返回纯文本（Node配置）
+    # 返回纯文本
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
         safe,
@@ -197,7 +163,8 @@ def raw_file(filename):
 @app.route("/download/<path:filename>")
 def download_file(filename):
     safe = secure_filename(filename)
-    if not os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], safe)):
+    path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
+    if not os.path.exists(path):
         abort(404)
     return send_from_directory(app.config["UPLOAD_FOLDER"], safe, as_attachment=True)
 
@@ -219,41 +186,55 @@ def api_list():
     return jsonify(list_files())
 
 
-@app.route("/api/upload", methods=["POST"])
-def api_upload():
-    # 方便脚本上传（无 token）
-    if "file" not in request.files:
-        return jsonify({"ok": False, "msg": "no file"}), 400
-    f = request.files["file"]
-    if f.filename == "":
-        return jsonify({"ok": False, "msg": "empty filename"}), 400
+@app.route("/upload", methods=["POST"])
+def upload():
+    files = request.files
+    v = file_validator(files)
+    if v:
+        return jsonify(v)
+    f = files["file"]
     try:
         name = save_upload(f)
-        return jsonify(
-            {
-                "ok": True,
-                "name": name,
-                "raw_url": url_for("raw_file", filename=name, _external=True),
-            }
-        )
+        return jsonify(json_redirect(True, f"上传成功: {name}"))
     except Exception as e:
-        return jsonify({"ok": False, "msg": str(e)}), 500
+        return jsonify(json_redirect(False, f"{f.filename}上传失败"))
 
 
-@app.route("/api/delete/<filename>", methods=["POST"])
-def api_delete_file(filename):
+@app.route("/delete/<filename>", methods=["POST"])
+def delete_file(filename):
     safe = secure_filename(filename)
     file_path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
     if not os.path.exists(file_path):
-        return jsonify({"ok": False, "msg": "file not found"}), 404
+        return jsonify(json_redirect(False, f"要删除的 {filename}文件不存在"))
+
     try:
         os.remove(file_path)
-        return jsonify({"ok": True, "msg": f"{safe} deleted"})
+        return jsonify(json_redirect(True, f"文件删除成功: {safe}"))
     except Exception as e:
-        return jsonify({"ok": False, "msg": str(e)}), 500
+        return jsonify(json_redirect(False, f"{filename} 文件删除失败"))
+
+
+@app.route("/edit/<filename>", methods=["POST"])
+def edit_file(filename):
+    safe = secure_filename(filename)
+    # POST -> 覆盖上传
+    # 检查文件是否存在
+    file_path = os.path.join(app.config["UPLOAD_FOLDER"], safe)
+    if not os.path.exists(file_path):
+        return jsonify(json_redirect(False, f"要覆盖的 {filename} 文件不存在"))
+    files = request.files
+    v = file_validator(files)
+    if v:
+        return jsonify(v)
+    file = files["file"]
+    try:
+        name = save_upload(file, filename_override=safe)
+        return jsonify(json_redirect(True, f"{name} 文件覆盖成功"))
+    except Exception as e:
+        return jsonify(json_redirect(False, f"{file.filename}覆盖{filename}失败"))
 
 
 # ---------- run ----------
 if __name__ == "__main__":
-    # dev mode
-    app.run(host=APP_HOST, port=APP_PORT, debug=False, use_reloader=False)
+    # app.run(host=APP_HOST, port=APP_PORT, debug=True, use_reloader=True)
+    app.run(host=APP_HOST, port=APP_PORT)

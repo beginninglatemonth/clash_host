@@ -41,9 +41,11 @@
           {% for f in files %}
           <tr>
             <td class="fname">
-              <a class="btn small" href="{{ f.Info_url }}">{{ f.name }}</a>
+              <a class="btn small" href="{{ f.info_url }}">{{ f.name }}</a>
             </td>
-            <td class="last-modified" data-label="更新时间">{{ f.last_modified }}</td>
+            <td class="last-modified" data-label="更新时间">
+              {{ f.last_modified }}
+            </td>
             <td data-label="编辑 (覆盖)">
               <button class="btn small" onclick="editFile( '{{ f.name }}')">
                 上传
@@ -99,11 +101,14 @@
           // 如果需要携带 CSRF token 等：
           // headers: {'X-CSRFToken': csrfToken}
         });
-
-        if (!response.ok) {
-          alert("文件发送失败: " + response.statusText)
-          // throw new Error(`上传失败：${response.statusText}`);
-        }
+        const data = await response.json();
+        //console.log('返回的 JSON 内容：', data);
+        //if (data.ok) {
+        //  alert(data.msg);
+        //} else {
+        //  alert("文件发送失败: " + data.msg);
+        //}
+        alert(data.msg);
         window.location.reload();
       } catch (err) {
         console.error(err);
